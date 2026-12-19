@@ -1,0 +1,20 @@
+name: Signed release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: git archive --format=zip --prefix=promptgear/ -o promptgear.zip HEAD
+      - uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: promptgear.zip
+      - run: gh release create "$GITHUB_REF_NAME" promptgear.zip --title "Promptgear $GITHUB_REF_NAME" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
