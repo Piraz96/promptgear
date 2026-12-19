@@ -7,9 +7,30 @@
 
 # Promptgear
 
-Il cambio automatico per Claude. Tu scrivi, Promptgear legge la richiesta e sposta il menu dei modelli dell'app desktop di Claude sul modello giusto **e** sull'impegno giusto, prima che parta la risposta. Senza clic e senza domande.
+**Risparmia token senza pensarci.** Promptgear è il cambio automatico per Claude: tu scrivi, lui legge la richiesta e porta l'app desktop di Claude sul modello giusto **e** sull'impegno giusto, prima che parta la risposta.
 
-Una domanda secca va su Haiku. Un commit va su Sonnet. Un bug cattivo va su Opus. I lavori enormi vanno su Fable. Poi scala di nuovo.
+## Il problema
+
+Di solito si sceglie un modello e un impegno e si lascia tutto lì. Così "che ore sono a Tokyo?" gira sullo stesso motore grande di un rifacimento completo. Paghi potenza che quel lavoro non chiedeva e i limiti del piano finiscono prima.
+
+Abbassarlo a mano funziona, finché ti dimentichi di rialzarlo e il lavoro difficile viene male.
+
+## L'idea
+
+Nessun modello fisso, nessun impegno fisso. Ogni messaggio ha i suoi, scelti in automatico: i lavori piccoli vanno in piccolo, quelli difficili in grande, poi si scala di nuovo.
+
+![Haiku: domande secche. Sonnet: testi, deploy, bug chiari. Opus: architettura, design, video. Fable: ricerca profonda e interi prodotti](assets/gears.it.png)
+
+La stessa risposta da 1.000 token, a prezzi API:
+
+| Modello | Costo in uscita |
+|---|---|
+| Haiku 5.5 | 0,0005 $ (0,0025 $ nei prompt oltre 100k token) |
+| Sonnet 5.5 | 0,01 $ |
+| Opus 5.5 | 0,02 $ |
+| Fable 5.2 | 0,04 $ |
+
+Un impegno più basso vuol dire anche meno ragionamento e meno chiamate agli strumenti, quindi meno token. In una chat lunga cambiare modello non è gratis: vedi [Fa risparmiare token?](#fa-risparmiare-token) per capire quando conviene e quando no.
 
 ## Installazione
 
@@ -22,11 +43,9 @@ Apri una chat nuova nella scheda **Code** dell'app desktop di Claude. Fatto.
 
 Non usi il terminale? Incolla questo a Claude nella scheda Code: *"Installa il plugin promptgear dal marketplace GitHub Piraz96/promptgear"*.
 
-## Cosa va dove
+## Modello e impegno sono due scelte separate
 
-![Haiku: domande secche. Sonnet: testi, deploy, bug chiari. Opus: architettura, design, video. Fable: ricerca profonda e interi prodotti](assets/gears.it.png)
-
-Modello e impegno sono due scelte separate. Un push è semplice ma va controllato, quindi prende Sonnet con un po' di cura. Correggere una parola resta una cosa piccola anche dopo ore di lavoro difficile.
+Un push è semplice ma va controllato, quindi prende Sonnet con un po' di cura. Correggere una parola resta una cosa piccola anche dopo ore di lavoro difficile.
 
 ## Legge la conversazione, non solo il messaggio
 

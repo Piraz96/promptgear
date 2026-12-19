@@ -7,9 +7,30 @@
 
 # Promptgear
 
-An automatic gearbox for Claude. You write, Promptgear reads the request and moves the model menu of the Claude desktop app to the right model **and** the right effort, before the answer starts. No clicks, no questions.
+**Save tokens without thinking about it.** Promptgear is an automatic gearbox for Claude: you write, it reads the request and moves the Claude desktop app to the right model **and** the right effort, before the answer starts.
 
-A quick question goes to Haiku. A commit goes to Sonnet. A nasty bug goes to Opus. The huge stuff goes to Fable. Then it shifts back down.
+## The problem
+
+Most people pick one model and one effort, then leave them there. So "what time is it in Tokyo?" runs on the same big engine as a full redesign. You pay for power the job never needed, and your plan limits run out sooner.
+
+Lowering it by hand works, until you forget to raise it again and the hard job comes out badly.
+
+## The idea
+
+No fixed model, no fixed effort. Every message gets its own, chosen automatically: small jobs go small, hard jobs go big, then it shifts back down.
+
+![Haiku: quick questions. Sonnet: copy, deploys, clear bugs. Opus: architecture, design, video. Fable: deep research and whole products](assets/gears.png)
+
+The same answer of 1,000 tokens, at API list prices:
+
+| Model | Output cost |
+|---|---|
+| Haiku 5.5 | $0.0005 ($0.0025 in prompts over 100k tokens) |
+| Sonnet 5.5 | $0.01 |
+| Opus 5.5 | $0.02 |
+| Fable 5.2 | $0.04 |
+
+A lower effort also means shorter thinking and fewer tool calls, so fewer tokens. Switching model is not free in a long chat: see [Does it save tokens?](#does-it-save-tokens) for when it pays off and when it does not.
 
 ## Install
 
@@ -22,11 +43,9 @@ Open a new chat in the **Code** tab of the Claude desktop app. That's it.
 
 No terminal? Paste this to Claude in the Code tab: *"Install the plugin promptgear from the GitHub marketplace Piraz96/promptgear"*.
 
-## What goes where
+## Model and effort are separate
 
-![Haiku: quick questions. Sonnet: copy, deploys, clear bugs. Opus: architecture, design, video. Fable: deep research and whole products](assets/gears.png)
-
-Model and effort are two separate decisions. A push is simple but must be checked, so it gets Sonnet with some care. A one-word fix stays small even after hours of hard work.
+A push is simple but must be checked, so it gets Sonnet with some care. A one-word fix stays small even after hours of hard work.
 
 ## It reads the conversation, not just the message
 
