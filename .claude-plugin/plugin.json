@@ -1,6 +1,6 @@
 {
   "name": "promptgear",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "An automatic gearbox for Claude. Reads every prompt, then moves the app's own menu to the right model and effort: Haiku, Sonnet, Opus or Fable. By Andrea Pirazzini",
   "author": { "name": "Andrea Pirazzini", "url": "https://andreapirazzini.it" },
   "homepage": "https://github.com/Piraz96/promptgear",
