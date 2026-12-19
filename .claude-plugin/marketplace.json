@@ -2,5 +2,5 @@
   "name": "promptgear",
   "owner": { "name": "Andrea Pirazzini", "url": "https://andreapirazzini.it" },
   "description": "Promptgear, an automatic gearbox for Claude, by Andrea Pirazzini",
-  "plugins": [{ "name": "promptgear", "source": "./", "description": "Picks the right model and effort for every prompt and moves the app's own menu", "version": "1.0.1" }]
+  "plugins": [{ "name": "promptgear", "source": "./", "description": "Picks the right model and effort for every prompt and moves the app's own menu", "version": "1.1.0" }]
 }
