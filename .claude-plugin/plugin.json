@@ -1,6 +1,6 @@
 {
   "name": "promptgear",
-  "version": "1.1.0",
+  "version": "1.2.0",
   "description": "An automatic gearbox for Claude. Reads every prompt, then sets the right model and effort in the app, turns UltraCode on for huge jobs and off for the rest and compacts long chats. By Andrea Pirazzini",
   "author": {
     "name": "Andrea Pirazzini",

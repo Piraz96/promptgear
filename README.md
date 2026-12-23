@@ -65,6 +65,17 @@ Model and effort are two separate choices. A push is simple but must be checked,
 - **A message typed while Claude works** can shift up, never down, so it cannot weaken work under way.
 - **What you write wins.** "Use Opus" or "effort high", at the start or the end of your message.
 
+## Your choice stays yours
+
+Promptgear decides model and effort for you only until you decide yourself.
+
+- **Move the menu by hand** and Promptgear notices at your next message. In that chat, the part you moved (model, effort, or both) stays as you set it.
+- **`/promptgear keep effort`** holds your effort in every chat while the model keeps following the work. `keep model` holds the model, `keep all` both. **`/promptgear keep off`** gives the choice back.
+- **Words in a message still win** for that message: "use Sonnet" changes the model even while the model is held.
+- With both held and UltraCode off, Promptgear reads nothing and spends nothing.
+
+The models it uses are Haiku 5.5, Sonnet 5.6, Opus 5.6 and Fable 5.2. If your app or plan does not have a 5.6 yet, it falls back to the 5.5 one. A chat you left on an older version of the same model is not touched.
+
 ## UltraCode, when the job is big enough
 
 UltraCode makes Claude split a job among many agents working in parallel. It is powerful and it costs a lot, so Promptgear turns it on only when a job falls apart into about ten or more independent pieces, each needing real work: forty product pages, an audit of thirty services, research across fifty sources.
@@ -82,7 +93,7 @@ On the real engine, in a test with one prompt and one run each, Sonnet, Opus and
 
 ### Let it press the real switch (macOS, optional)
 
-The app gives plugins no command for its UltraCode switch: it moves only when someone clicks it. On a Mac, Promptgear can have macOS press it for you, so the menu really goes from "Opus 5.5 High" to "Opus 5.5 High · Ultracode" and back. This is off until you turn it on:
+The app gives plugins no command for its UltraCode switch: it moves only when someone clicks it. On a Mac, Promptgear can have macOS press it for you, so the menu really goes from "Opus 5.6 High" to "Opus 5.6 High · Ultracode" and back. This is off until you turn it on:
 
 1. Open **System Settings > Privacy & Security > Accessibility** and turn on **Claude**. If it is not in the list, add it with **+** from the Applications folder.
 2. In a chat in the Code tab, type `/promptgear switch on`. It tells you if the permission is missing.
@@ -160,6 +171,7 @@ After one more adjustment, tuned on those same messages, the model figure was 89
 | `/promptgear` | what it chose, what it saved, what it compacted |
 | `/promptgear off` and `on` | everywhere |
 | `/promptgear pause` | this chat only, `on` resumes |
+| `/promptgear keep effort`, `model`, `all`, `off` | hold your effort or model as you set it |
 | `/promptgear ultracode off` and `on` | automatic UltraCode |
 | `/promptgear switch on` and `off` | press the UltraCode switch in the menu (macOS, needs the Accessibility permission) |
 | `/promptgear compact off`, `on`, `300k` | automatic compaction and its limit |

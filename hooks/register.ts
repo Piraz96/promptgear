@@ -29,11 +29,15 @@ const RANK: readonly Model[] = ['haiku', 'sonnet', 'opus', 'fable']
 const LEVELS: readonly Effort[] = ['low', 'medium', 'high', 'xhigh', 'max']
 const ID: Record<Model, string> = {
   haiku: 'claude-haiku-5-5',
-  sonnet: 'claude-sonnet-5-5',
-  opus: 'claude-opus-5-5',
+  sonnet: 'claude-sonnet-5-6',
+  opus: 'claude-opus-5-6',
   fable: 'claude-fable-5-2',
 }
-const NAME: Record<Model, string> = { haiku: 'Haiku 5.5', sonnet: 'Sonnet 5.5', opus: 'Opus 5.5', fable: 'Fable 5.2' }
+// The version before, for an app or a plan that does not have the newest one yet.
+const OLD: Partial<Record<Model, string>> = { sonnet: 'claude-sonnet-5-5', opus: 'claude-opus-5-5' }
+const NAME: Record<Model, string> = { haiku: 'Haiku 5.5', sonnet: 'Sonnet 5.6', opus: 'Opus 5.6', fable: 'Fable 5.2' }
+/** "claude-opus-5-5" -> "Opus 5.5", so the toast names the version the menu really took. */
+const versionName = (id: string) => id.match(/claude-([a-z]+)-(\d+)-(\d+)/)?.slice(1) as [string, string, string] | undefined
 // The model that reads the prompts. On 60 real prompts Haiku picked too weak a model 7 times, Sonnet 3.
 const READER: Model = 'sonnet'
 
@@ -73,11 +77,14 @@ const T = {
     paused: 'you paused it, /promptgear on to resume',
     none: 'No prompts recorded yet.',
     since: (day: string, n: number, picks: string) => `Since ${day}: ${n} prompts. Choices: ${picks || 'none'}.`,
-    cost: (a: string, b: string, pct: number) => `Estimate at API prices: ${a}, against ${b} staying on Opus 5.5 throughout (${Math.abs(pct)}% ${pct >= 0 ? 'less' : 'more'}).`,
+    cost: (a: string, b: string, pct: number) => `Estimate at API prices: ${a}, against ${b} staying on Opus throughout (${Math.abs(pct)}% ${pct >= 0 ? 'less' : 'more'}).`,
     mean: (usd: string, k: number) => `Average per prompt: ${usd} and ${k}k tokens written.`,
     limits: (day: string, l: string) => `Plan limits on ${day}: ${l}.`,
     blind: 'The estimate cannot see the tokens a lower effort avoided. For those, watch the tokens written per prompt and your plan limits.',
-    commands: 'Commands: /promptgear off, on, pause (this chat only), ultracode off|on, switch on|off (UltraCode in the menu, macOS), compact off|on|<tokens>.',
+    commands: 'Commands: /promptgear off, on, pause (this chat only), keep effort|model|all|off, ultracode off|on, switch on|off (UltraCode in the menu, macOS), compact off|on|<tokens>.',
+    keeping: (w: string) => `Promptgear leaves your ${w} as you set it in the menu. /promptgear keep off gives the choice back.`,
+    keepOff: 'Promptgear chooses model and effort again. If you move them in the menu yourself, it notices and leaves them.',
+    keepWords: { model: 'model', effort: 'effort', both: 'model and effort' },
     switchOn: 'Promptgear now presses the UltraCode switch in the menu by itself. /promptgear switch off stops it.',
     switchOff: 'Promptgear no longer presses the UltraCode switch in the menu. It still tells Claude, message by message, whether to use UltraCode.',
     switchDenied: 'macOS has not given Claude the Accessibility permission yet. Open System Settings > Privacy & Security > Accessibility, turn Claude on, then type /promptgear switch on again. Know what it means: with that permission Claude, and the programs and plugins it runs, can click and type in any app on this Mac.',
@@ -100,11 +107,14 @@ const T = {
     paused: 'messo in pausa da te, /promptgear on per riprendere',
     none: 'Nessun prompt registrato finora.',
     since: (day: string, n: number, picks: string) => `Dal ${day}: ${n} prompt. Scelte: ${picks || 'nessuna'}.`,
-    cost: (a: string, b: string, pct: number) => `Stima a prezzi API: ${a}, contro ${b} restando sempre su Opus 5.5 (${Math.abs(pct)}% in ${pct >= 0 ? 'meno' : 'più'}).`,
+    cost: (a: string, b: string, pct: number) => `Stima a prezzi API: ${a}, contro ${b} restando sempre su Opus (${Math.abs(pct)}% in ${pct >= 0 ? 'meno' : 'più'}).`,
     mean: (usd: string, k: number) => `Media per prompt: ${usd} e ${k} mila token scritti.`,
     limits: (day: string, l: string) => `Limiti del piano il ${day}: ${l}.`,
     blind: 'La stima non vede i token che un effort più basso ha evitato. Per quelli guarda i token scritti per prompt e i limiti del piano.',
-    commands: 'Comandi: /promptgear off, on, pause (solo questa chat), ultracode off|on, switch on|off (UltraCode nel menu, macOS), compact off|on|<token>.',
+    commands: 'Comandi: /promptgear off, on, pause (solo questa chat), keep effort|model|all|off, ultracode off|on, switch on|off (UltraCode nel menu, macOS), compact off|on|<token>.',
+    keeping: (w: string) => `Promptgear lascia ${w} come li hai messi nel menu. /promptgear keep off ti ridà la scelta.`,
+    keepOff: 'Promptgear sceglie di nuovo modello ed effort. Se li sposti tu nel menu, se ne accorge e li lascia.',
+    keepWords: { model: 'il modello', effort: "l'effort", both: 'modello ed effort' },
     switchOn: "Da ora Promptgear preme da solo l'interruttore UltraCode nel menu. /promptgear switch off lo ferma.",
     switchOff: "Promptgear non preme più l'interruttore UltraCode nel menu. Continua a dire a Claude, messaggio per messaggio, se usare UltraCode.",
     switchDenied: 'macOS non ha ancora dato a Claude il permesso Accessibilità. Apri Impostazioni di Sistema > Privacy e sicurezza > Accessibilità, attiva Claude, poi scrivi di nuovo /promptgear switch on. Sappi cosa vuol dire: con quel permesso Claude, e i programmi e plugin che esegue, possono cliccare e scrivere in qualsiasi app del Mac.',
@@ -299,10 +309,12 @@ export const FABLE_MAX_CHAT = 200_000
 type Day = { prompts: number; usd: number; opus: number; out: number; compactions: number; trimmed: number; picks: Record<string, number>; limits: Record<string, [number, number]> }
 const emptyDay = (): Day => ({ prompts: 0, usd: 0, opus: 0, out: 0, compactions: 0, trimmed: 0, picks: {}, limits: {} })
 
-const label = (model: Model | null, effort: string | undefined, lang: Lang) =>
-  `${model ? NAME[model] : '?'}, ${T[lang].effort[effort as Effort] ?? effort ?? '?'}`
+const label = (model: Model | null, effort: string | undefined, lang: Lang, id?: string) => {
+  const v = id && model && modelOf(id) === model ? versionName(id) : undefined
+  return `${model ? (v ? `${v[0][0]!.toUpperCase()}${v[0].slice(1)} ${v[1]}.${v[2]}` : NAME[model]) : '?'}, ${T[lang].effort[effort as Effort] ?? effort ?? '?'}`
+}
 
-export function report(days: Record<string, Day>, enabled: boolean, stopped: string, lang: Lang): string {
+export function report(days: Record<string, Day>, enabled: boolean, stopped: string, lang: Lang, kept: { model: boolean; effort: boolean } = { model: false, effort: false }): string {
   const t = T[lang]
   const keys = Object.keys(days).sort()
   const sum = emptyDay()
@@ -318,6 +330,7 @@ export function report(days: Record<string, Day>, enabled: boolean, stopped: str
   }
   const money = (n: number) => (lang === 'it' ? `${n.toFixed(2).replace('.', ',')} $` : `$${n.toFixed(2)}`)
   const lines = [t.state(enabled) + (stopped ? ` ${t.stopped(stopped)}` : '')]
+  if (kept.model || kept.effort) lines.push(t.keeping(t.keepWords[kept.model && kept.effort ? 'both' : kept.model ? 'model' : 'effort']))
   if (!keys.length) return [...lines, t.none, SIGNATURE].join('\n')
   const picks = Object.entries(sum.picks).sort((a, b) => b[1] - a[1]).map(([p, n]) => {
     const [m, e, uc] = p.split(' ')
@@ -344,6 +357,11 @@ let stopped = ''
 let hasApp = false
 // The choice to keep on the requests until the engine hears it from the menu, and what was there before.
 let hold: { model: Model | null; id?: string; effort?: Effort; wasModel: Model | null; wasEffort?: string } | null = null
+// What the menu held after the last choice of the mod. If it differs at your next prompt, you moved it yourself: from
+// then on, in this chat, that part stays as you set it. /promptgear keep ... does the same everywhere.
+let last: { model: Model | null; effort?: string } | null = null
+let handModel = false
+let handEffort = false
 // Models the app refused in a row: after three the mod stops asking in this chat.
 let refusals = 0
 // Context tokens this turn rewrites only because the model changed.
@@ -483,7 +501,10 @@ async function compactIfLong($: EngineInterface) {
     if (!done) {
       const before = size
       // The summary is written at the chat's effort: low is too little for it. Your next prompt sets it again.
-      if (hasApp) await $.mcp.call(SERVER, 'set_session_effort', { session_id: 'self', effort: 'medium' }).catch(() => undefined)
+      if (hasApp) {
+        await $.mcp.call(SERVER, 'set_session_effort', { session_id: 'self', effort: 'medium' }).catch(() => undefined)
+        if (last) last.effort = 'medium'
+      }
       await $.command.run({ command: 'compact', args: HANDOFF })
       sizeBefore = before
       size = floor
@@ -515,8 +536,8 @@ export const register: Register = on => {
     try {
       await $.command.register({
         name: 'promptgear',
-        description: 'Show what Promptgear chose and what it saved. off, on, pause for this chat, ultracode off|on, switch on|off, compact off|on|<tokens>',
-        argumentHint: '[off|on|pause|ultracode off|on|switch on|off|compact off|on|<tokens>]',
+        description: 'Show what Promptgear chose and what it saved. off, on, pause for this chat, keep effort|model|all|off, ultracode off|on, switch on|off, compact off|on|<tokens>',
+        argumentHint: '[off|on|pause|keep effort|model|all|off|ultracode off|on|switch on|off|compact off|on|<tokens>]',
       })
     } catch {
       // Where there are no commands the mod still chooses.
@@ -548,6 +569,14 @@ export const register: Register = on => {
     try {
       const cur = modelOf(now.model ?? '')
       const said = explicit(prompt)
+      if (last) {
+        if (cur && cur !== last.model) handModel = true
+        if (now.effort && now.effort !== last.effort) handEffort = true
+      }
+      const keepM = handModel || (await $.store.get('keepModel')) === true
+      const keepE = handEffort || (await $.store.get('keepEffort')) === true
+      // Model and effort are both yours: only UltraCode is left to decide, and if that is off too there is nothing to read.
+      if (keepM && keepE && !said.model && !said.effort && (await $.store.get('ultracode')) === false) return next(e)
       let lang = await langOf($)
       const files = (e.attachments ?? []).map(a => a.filename ?? a.mediaType ?? a.type)
       const chat = await $.session.messages({ last: 60 })
@@ -574,6 +603,9 @@ export const register: Register = on => {
         ? { model: cur, effort: now.effort as Effort | undefined, ultracode: false }
         : plan({ ...got, tier: got.tier }, { model: cur, effort: now.effort }, e.turnId !== undefined, size)
       const pick: { model: Model | null; effort?: Effort; ultracode: boolean } = { ...base, ...(said.model ? { model: said.model } : {}), ...(said.effort ? { effort: said.effort } : {}) }
+      // What you set in the menu stays, unless you ask for something else in the prompt itself.
+      if (keepM && !said.model) pick.model = cur
+      if (keepE && !said.effort) pick.effort = (LEVELS as readonly string[]).includes(now.effort ?? '') ? (now.effort as Effort) : undefined
       // Typed by you, the word "ultracode" is answered by the engine itself.
       let ultracode = pick.ultracode && (await $.store.get('ultracode')) !== false && !/\bultracode\b/i.test(prompt)
 
@@ -584,6 +616,8 @@ export const register: Register = on => {
         let r = await $.mcp.call(SERVER, 'set_session_model', { session_id: 'self', model: ID[want] })
         // When the menu knows the model by another id, the refusal lists the right ones: try again with that.
         const listed = r.isError ? textOf(r).match(/claude-[a-z0-9.[\]-]+/g)?.find(id => modelOf(id) === want && id !== ID[want]) : undefined
+        const older = OLD[want]
+        if (r.isError && !listed && older) r = await $.mcp.call(SERVER, 'set_session_model', { session_id: 'self', model: older })
         if (listed) r = await $.mcp.call(SERVER, 'set_session_model', { session_id: 'self', model: listed })
         if (r.isError) {
           // The app may refuse one model (a plan without it, a declined approval): stay on the current one and go on.
@@ -637,6 +671,7 @@ export const register: Register = on => {
       } catch {
         // The choice as asked stands.
       }
+      last = { model: modelOf(menu.model ?? '') ?? pick.model, effort: menu.effort ?? pick.effort }
       const took = (LEVELS as readonly string[]).includes(menu.effort ?? '') ? (menu.effort as Effort) : pick.effort
       hold = { model: pick.model, effort: took, wasModel: cur, wasEffort: now.effort, ...(switched && menu.model ? { id: menu.model } : {}) }
       if (switched && u.promptCache?.isWarm) rewritten = u.context.tokens ?? 0
@@ -646,7 +681,7 @@ export const register: Register = on => {
         d.picks[k] = (d.picks[k] ?? 0) + 1
         for (const l of u.rateLimits) d.limits[l.kind] = [d.limits[l.kind]?.[0] ?? l.percentUsed, l.percentUsed]
       })
-      if (switched || ultracode || pick.effort !== now.effort) $.ui.toast(`${label(pick.model, pick.effort, lang)}${ultracode ? ' + UltraCode' : ''}: ${why}`)
+      if (switched || ultracode || pick.effort !== now.effort) $.ui.toast(`${label(pick.model, pick.effort, lang, menu.model)}${ultracode ? ' + UltraCode' : ''}: ${why}`)
     } catch (err) {
       // A passing error does not stop the mod: this prompt goes as it is, the next one is read again.
       lamp = null
@@ -737,9 +772,19 @@ export const register: Register = on => {
       await $.store.set('switch', answer !== 'no-permission')
       return { text: answer === 'ready' ? T[lang].switchOn : answer === 'no-permission' ? T[lang].switchDenied : T[lang].switchHidden }
     }
+    const keep = arg.match(/^keep\s+(effort|model|all|off)$/)
+    if (keep) {
+      const k = keep[1]!
+      await $.store.set('keepEffort', k === 'effort' || k === 'all')
+      await $.store.set('keepModel', k === 'model' || k === 'all')
+      handModel = handEffort = false
+      // Whatever the menu holds now is the starting point, not a change by hand.
+      last = null
+      if (k === 'off') return { text: T[lang].keepOff }
+    }
     const limit = arg.match(/^compact\s+(off|on|\d+)\s*(k?)$/)
     if (limit) await $.store.set('compactAt', limit[1] === 'off' ? 0 : limit[1] === 'on' ? COMPACT_AT : Number(limit[1]) * (limit[2] ? 1000 : 1))
     if (arg === 'pause' || arg === 'pausa') stopped = T[lang].paused
-    return { text: report(await allDays($), (await $.store.get('enabled')) !== false, stopped, lang) }
+    return { text: report(await allDays($), (await $.store.get('enabled')) !== false, stopped, lang, { model: handModel || (await $.store.get('keepModel')) === true, effort: handEffort || (await $.store.get('keepEffort')) === true }) }
   })
 }

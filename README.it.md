@@ -65,6 +65,17 @@ Modello e impegno sono due scelte separate. Un push è semplice ma va controllat
 - **Un messaggio scritto mentre Claude lavora** può far salire di marcia, mai scendere, così non indebolisce il lavoro in corso.
 - **Quello che scrivi tu vince.** "Usa Opus" o "effort alto", all'inizio o alla fine del messaggio.
 
+## La tua scelta resta tua
+
+Promptgear decide modello ed effort al posto tuo solo finché non decidi tu.
+
+- **Sposti il menu a mano** e Promptgear se ne accorge al messaggio dopo. In quella chat la parte che hai spostato (modello, effort o entrambi) resta come l'hai messa.
+- **`/promptgear keep effort`** tiene il tuo effort in ogni chat, mentre il modello continua a seguire il lavoro. `keep model` tiene il modello, `keep all` tutti e due. **`/promptgear keep off`** ti ridà la scelta.
+- **Le parole in un messaggio vincono ancora** per quel messaggio: "usa Sonnet" cambia il modello anche quando il modello è tenuto fermo.
+- Con tutti e due tenuti fermi e UltraCode spento, Promptgear non legge niente e non spende niente.
+
+I modelli che usa sono Haiku 5.5, Sonnet 5.6, Opus 5.6 e Fable 5.2. Se la tua app o il tuo piano non ha ancora un 5.6, ripiega sul 5.5. Una chat che hai lasciato su una versione più vecchia dello stesso modello non viene toccata.
+
 ## UltraCode, quando il lavoro è abbastanza grande
 
 UltraCode fa dividere a Claude un lavoro fra molti agenti che lavorano in parallelo. È potente e costa molto, quindi Promptgear lo accende solo quando un lavoro si divide in una decina o più di pezzi indipendenti, ognuno con lavoro vero dentro: quaranta schede prodotto, un controllo su trenta servizi, una ricerca su cinquanta fonti.
@@ -82,7 +93,7 @@ Sul motore vero, in una prova con un solo prompt e una sola esecuzione ciascuno,
 
 ### Fagli premere l'interruttore vero (macOS, facoltativo)
 
-L'app non dà ai plugin nessun comando per il suo interruttore UltraCode: si muove solo quando qualcuno ci clicca. Su un Mac, Promptgear può farlo premere a macOS al posto tuo, così il menu passa davvero da "Opus 5.5 Alto" a "Opus 5.5 Alto · Ultracode" e ritorno. È spento finché non lo accendi tu:
+L'app non dà ai plugin nessun comando per il suo interruttore UltraCode: si muove solo quando qualcuno ci clicca. Su un Mac, Promptgear può farlo premere a macOS al posto tuo, così il menu passa davvero da "Opus 5.6 Alto" a "Opus 5.6 Alto · Ultracode" e ritorno. È spento finché non lo accendi tu:
 
 1. Apri **Impostazioni di Sistema > Privacy e sicurezza > Accessibilità** e attiva **Claude**. Se non è nell'elenco, aggiungilo con **+** dalla cartella Applicazioni.
 2. In una chat della scheda Code scrivi `/promptgear switch on`. Se il permesso manca, te lo dice.
@@ -160,6 +171,7 @@ Dopo un ulteriore aggiustamento, fatto su quegli stessi messaggi, il modello att
 | `/promptgear` | cosa ha scelto, quanto ha risparmiato, cosa ha compattato |
 | `/promptgear off` e `on` | ovunque |
 | `/promptgear pause` | solo questa chat, `on` la riprende |
+| `/promptgear keep effort`, `model`, `all`, `off` | tiene fermo il tuo effort o modello come li hai messi |
 | `/promptgear ultracode off` e `on` | UltraCode automatico |
 | `/promptgear switch on` e `off` | preme l'interruttore UltraCode nel menu (macOS, serve il permesso Accessibilità) |
 | `/promptgear compact off`, `on`, `300k` | compattazione automatica e suo limite |

@@ -72,8 +72,8 @@ test('the estimate charges Promptgear for the cache it rewrites, and the report 
   const days = { '2026-12-19': { prompts: 2, usd: 15, opus: 30, out: 60_000, compactions: 3, trimmed: 412_000, picks: { 'sonnet medium': 2, 'opus high ultracode': 1 }, limits: { week: [21, 23] as [number, number] } } }
   const en = report(days, true, '', 'en')
   expect(en).toContain('50% less')
-  expect(en).toContain('Sonnet 5.5, medium × 2')
-  expect(en).toContain('Opus 5.5, high + UltraCode × 1')
+  expect(en).toContain('Sonnet 5.6, medium × 2')
+  expect(en).toContain('Opus 5.6, high + UltraCode × 1')
   expect(en).toContain('Compactions: 3. About 412k tokens')
   const it = report(days, true, '', 'it')
   expect(it).toContain('50% in meno')
@@ -89,9 +89,10 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
   const toasts: string[] = []
   const asked: string[] = []
   const compacted: string[] = []
-  let menu = { model: 'claude-opus-5-5', effort: 'xhigh' }
+  let menu = { model: 'claude-opus-5-6', effort: 'xhigh' }
   let choice: Record<string, unknown> = { lang: 'en', kind: 'operations', why: 'test', tier: 2, effort: 'medium', ultracode: false }
   let refuse = ''
+  let refuse56 = false
   let boom = false
   let silent = false
   let talk = 20_000
@@ -157,6 +158,7 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
     const { tool, args } = e as { tool: string; args: Record<string, unknown> }
     if (tool === 'get_window_layout') return { value: { content: [{ type: 'text', text: JSON.stringify({ main_window: { tab: 'code', panes: [{ is_this_session: isOnScreen }] }, popout_windows: { sessions: [] } }) }], isError: false } } as never
     if (tool === 'get_session') return { value: { content: [{ type: 'text', text: JSON.stringify(menu) }], isError: false } } as never
+    if (refuse56 && String(args.model ?? '').endsWith('-5-6')) return { value: { content: [{ type: 'text', text: 'refused: not available yet' }], isError: true } } as never
     if (refuse && tool.endsWith(refuse)) return { value: { content: [{ type: 'text', text: 'refused: not on this plan' }], isError: true } } as never
     calls.push(String(args.model ?? args.effort))
     if (args.model) menu = { ...menu, model: String(args.model) }
@@ -179,9 +181,9 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
 
   // One long, warm chat through all four models and back.
   await say('commit and push')
-  expect(took()).toEqual(['claude-sonnet-5-5', 'medium'])
+  expect(took()).toEqual(['claude-sonnet-5-6', 'medium'])
   expect(sent[0]).toEqual({ text: 'commit and push', context: undefined })
-  expect(toasts[0]).toBe('Sonnet 5.5, medium: test')
+  expect(toasts[0]).toBe('Sonnet 5.6, medium: test')
   expect(asked[0]).toContain('I can rebuild the page')
   choice = { ...choice, tier: 1, effort: 'low' }
   await say('what time is it in Tokyo?')
@@ -191,15 +193,15 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
   expect(took()).toEqual(['claude-fable-5-2', 'high'])
   choice = { lang: 'it', kind: 'website', why: 'rifare la home', tier: 5, effort: 'xhigh', ultracode: false }
   await say('rifai la home molto più bella')
-  expect(took()).toEqual(['claude-opus-5-5', 'xhigh'])
-  expect(toasts.at(-1)).toBe('Opus 5.5, extra: rifare la home')
+  expect(took()).toEqual(['claude-opus-5-6', 'xhigh'])
+  expect(toasts.at(-1)).toBe('Opus 5.6, extra: rifare la home')
 
   // A huge job: the model of one piece, plus UltraCode for this message only. The text you typed is not touched.
   choice = { lang: 'en', kind: 'text', why: 'forty product descriptions', tier: 2, effort: 'medium', ultracode: true }
   await say('write the descriptions of all forty products')
-  expect(took()).toEqual(['claude-sonnet-5-5', 'medium'])
+  expect(took()).toEqual(['claude-sonnet-5-6', 'medium'])
   expect(sent.at(-1)).toEqual({ text: 'write the descriptions of all forty products', context: [ULTRACODE] })
-  expect(toasts.at(-1)).toBe('Sonnet 5.5, medium + UltraCode: forty product descriptions')
+  expect(toasts.at(-1)).toBe('Sonnet 5.6, medium + UltraCode: forty product descriptions')
   choice = { ...choice, ultracode: false }
   await say('fix the typo in the third one')
   expect(sent.at(-1)?.context).toBe(undefined)
@@ -282,7 +284,8 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
   expect(took()).toEqual([])
 
   // A light message typed over heavy work does not weaken it.
-  menu = { model: 'claude-opus-5-5', effort: 'xhigh' }
+  menu = { model: 'claude-opus-5-6', effort: 'xhigh' }
+  await $.command.run({ command: 'promptgear', args: 'keep off' } as never)
   choice = { ...choice, tier: 2, effort: 'low' }
   await say('e correggi il titolo', { turnId: 't1' })
   expect(took()).toEqual([])
@@ -304,7 +307,7 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
   silent = true
   await say('go on with effort high')
   expect(took()).toEqual(['high'])
-  expect(sent.at(-1)?.context?.[0]).toContain('already set Opus 5.5, high effort')
+  expect(sent.at(-1)?.context?.[0]).toContain('already set Opus 5.6, high effort')
   silent = false
 
   // A short chat is left alone at the end of a turn; a long one becomes a lean handoff.
@@ -364,8 +367,38 @@ test('every prompt moves the menu of the app, huge jobs get UltraCode, long chat
   await say('deep research')
   expect(took()).toEqual(['xhigh'])
   expect(toasts.at(-2)).toContain('non ha accettato questo modello')
-  expect(toasts.at(-1)).toContain('Opus 5.5, extra')
+  expect(toasts.at(-1)).toContain('Opus 5.6, extra')
   refuse = ''
+  choice = { ...choice, tier: 1, effort: 'low' }
+  await say('ciao')
+  expect(took()).toEqual(['claude-haiku-5-5', 'low'])
+
+  // You move the menu yourself: model and effort stay as you set them, in this chat, whatever the work.
+  menu = { model: 'claude-opus-5-6', effort: 'high' }
+  choice = { ...choice, tier: 2, effort: 'medium' }
+  await say('rename the file')
+  expect(took()).toEqual([])
+  expect(((await $.command.run({ command: 'promptgear', args: '' } as never)) as { text: string }).text).toMatch(/model and effort|modello ed effort/)
+  // Words in the prompt still win over what you set.
+  await say('use sonnet for this')
+  expect(took()).toEqual(['claude-sonnet-5-6', 'high'])
+  // keep off gives the choice back, keep effort holds only the effort.
+  await $.command.run({ command: 'promptgear', args: 'keep off' } as never)
+  choice = { ...choice, tier: 4, effort: 'medium' }
+  await say('rebuild the page')
+  expect(took()).toEqual(['claude-opus-5-6', 'medium'])
+  await $.command.run({ command: 'promptgear', args: 'keep effort' } as never)
+  choice = { ...choice, tier: 1, effort: 'low' }
+  await say('what day is it?')
+  expect(took()).toEqual(['claude-haiku-5-5', 'medium'])
+  await $.command.run({ command: 'promptgear', args: 'keep off' } as never)
+  // A plan without the newest version: the one before is tried, and the toast names what the menu took.
+  refuse56 = true
+  choice = { ...choice, tier: 4, effort: 'high' }
+  await say('rebuild the page again')
+  expect(took()).toEqual(['claude-opus-5-5', 'high'])
+  expect(toasts.at(-1)).toContain('Opus 5.5, alto')
+  refuse56 = false
   choice = { ...choice, tier: 1, effort: 'low' }
   await say('ciao')
   expect(took()).toEqual(['claude-haiku-5-5', 'low'])
